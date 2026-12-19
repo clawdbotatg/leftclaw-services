@@ -62,6 +62,31 @@ async function ensureApproval(
   }
 }
 
+// postJobFor + a possible USDC approve, with headroom. Base gas is cheap; this
+// only trips when the relayer is truly near empty.
+const RELAYER_GAS_BUDGET = 1_200_000n;
+
+/**
+ * True if the relayer has enough ETH to post a job. Settle-first routes call
+ * this BEFORE taking the caller's USDC — otherwise an empty relayer means the
+ * caller pays and gets a 500 with no job (Dec 2026: 8 payments stranded).
+ * Fails closed: an RPC error counts as "not ready".
+ */
+export async function relayerHasGas(): Promise<{ ok: boolean; balance?: bigint; need?: bigint }> {
+  try {
+    const { account, publicClient } = getClients();
+    const [balance, gasPrice] = await Promise.all([
+      publicClient.getBalance({ address: account.address }),
+      publicClient.getGasPrice(),
+    ]);
+    const need = RELAYER_GAS_BUDGET * gasPrice * 2n;
+    return { ok: balance >= need, balance, need };
+  } catch (e) {
+    console.error("relayerHasGas: check failed", e);
+    return { ok: false };
+  }
+}
+
 /**
  * Calls postJobFor on-chain via the sanitizer wallet.
  * Returns the numeric job ID.

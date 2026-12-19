@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { x402HTTPResourceServer, x402ResourceServer } from "@x402/core/server";
 import type { PaywallConfig, RouteConfig } from "@x402/core/server";
+import { relayerHasGas } from "./postJobFor";
 
 const RESOURCE_ORIGINS = new Set(["https://onedollaraudit.com", "https://www.onedollaraudit.com"]);
 
@@ -298,6 +299,20 @@ export function withX402DynamicSettleFirst(
         return handlePaymentError(result.response, context.paymentHeader);
       case "payment-verified": {
         const { paymentPayload, paymentRequirements, declaredExtensions } = result;
+
+        // Don't take the money if we can't post the job.
+        const gas = await relayerHasGas();
+        if (!gas.ok) {
+          console.error(
+            `x402 settle-first: relayer out of gas (balance=${gas.balance} need=${gas.need}) — refusing before settlement`,
+          );
+          return new NextResponse(
+            JSON.stringify({
+              error: "Service temporarily unavailable: job relayer is out of gas. You have NOT been charged. Try again later.",
+            }),
+            { status: 503, headers: { "Content-Type": "application/json", "Retry-After": "600" } },
+          );
+        }
 
         // Settle FIRST so USDC lands in our wallet before the handler runs
         const settlementResult = await httpServer.processSettlement(
