@@ -62,9 +62,9 @@ async function ensureApproval(
   }
 }
 
-// postJobFor + a possible USDC approve, with headroom. Base gas is cheap; this
-// only trips when the relayer is truly near empty.
-const RELAYER_GAS_BUDGET = 1_200_000n;
+// postJobFor can use ~11M gas (description stored on-chain), plus approve. Base
+// gas is cheap; at 0.006 gwei this is ~0.00014 ETH with the 2x margin.
+const RELAYER_GAS_BUDGET = 12_000_000n;
 
 /**
  * True if the relayer has enough ETH to post a job. Settle-first routes call
