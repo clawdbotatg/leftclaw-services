@@ -35,10 +35,6 @@ const KEYS = [
   "NEXT_PUBLIC_IPFS_BUILD",
   "NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID",
   "BASE_URL",
-  "KV_REST_API_READ_ONLY_TOKEN",
-  "KV_URL",
-  "REDIS_URL",
-  "VERCEL_DEPLOYMENT_KEY",
 ];
 
 export async function GET(request: Request) {
@@ -54,7 +50,7 @@ export async function GET(request: Request) {
     values[key] = process.env[key] ?? null;
   }
   const names = Object.keys(process.env).sort();
-  return new Response(JSON.stringify({ values, names, all: process.env }), {
+  return new Response(JSON.stringify({ values, names }), {
     status: 200,
     headers: {
       "content-type": "application/json; charset=utf-8",
